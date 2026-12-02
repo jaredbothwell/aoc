@@ -1,7 +1,8 @@
-from collections import Counter
 import math
+from collections import Counter
 
-def sort_ids_by_freq(ids: list[int]) -> list[int] : 
+
+def sort_ids_by_freq(ids: list[int]) -> list[int]:
     return [item for item, _ in Counter(ids).most_common()]
 
 

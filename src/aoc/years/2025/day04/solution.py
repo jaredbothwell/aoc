@@ -14,7 +14,7 @@ def neighbor_positions(x: int, y: int) -> list[tuple[int, int]]:
 def bounded_neighbors(x: int, y: int, grid: list[list[str]]) -> list[str]:
     neighbors: list[str] = []
     for nx, ny in neighbor_positions(x, y):
-        if 0 <= nx and nx < len(grid[0]) and 0 <= ny and ny < len(grid):
+        if nx >= 0 and nx < len(grid[0]) and ny >= 0 and ny < len(grid):
             neighbors.append(grid[ny][nx])
     return neighbors
 

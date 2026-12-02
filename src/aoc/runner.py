@@ -1,119 +1,148 @@
-import argparse
 import importlib
 import logging
-import sys
-from datetime import datetime
-from pathlib import Path
-import traceback
-from zoneinfo import ZoneInfo
+import time
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from types import ModuleType
 
-from dotenv import load_dotenv
-
-from aoc.paths import (
-    get_input_file_path,
-    get_solution_module_name,
-    get_test_module_name,
-)
+from aoc.errors import AocError
+from aoc.paths import get_input_file_path, get_solution_module_name
 
 logger = logging.getLogger(__name__)
 
-
-def run_tests(year: int, day: int) -> None:
-    test_module_name = get_test_module_name(year, day)
-
-    try:
-        module = importlib.import_module(test_module_name)
-    except ImportError as e:
-        logger.error(f"Could not import module {test_module_name}: {e}")
-        sys.exit(1)
-
-    if not hasattr(module, "test_solution"):
-        logger.error(f"No test_solution found in {test_module_name}")
-        sys.exit(1)
-
-    try:
-        module.test_solution()
-    except AssertionError as e:
-        logger.error(f"Failed test: {e}")
-    except Exception as e:
-        logger.error(f"Error while running test_solution() in {test_module_name}: {e}")
-        traceback.print_exc()
-
-        return
+TIMED_FUNCTIONS = ("parse_input", "part1", "part2")
 
 
-def run_solution(year: int, day: int) -> None:
+@dataclass(frozen=True)
+class Answers:
+    part1: int
+    part2: int
+    parse_seconds: float | None
+    part1_seconds: float | None
+    part2_seconds: float | None
+    total_seconds: float
+
+
+def load_input(year: int, day: int) -> str:
     input_file = get_input_file_path(year, day)
-    display_path = Path(*input_file.parts[5:])
-
-    logger.info("")
-    logger.info("-" * 80)
-    logger.info(
-        f"Running solution for year {year} day {day} using official input file: {display_path}"
-    )
-    module_name = get_solution_module_name(year, day)
-
     if not input_file.exists():
-        logger.error(f"Input file not found: {input_file}")
-        sys.exit(1)
+        raise AocError(f"Input file not found: {input_file}")
+    input_data = input_file.read_text().strip()
+    if not input_data:
+        raise AocError(f"Input file {input_file} is empty.")
+    return input_data
 
+
+def load_solution_module(year: int, day: int) -> ModuleType:
+    module_name = get_solution_module_name(year, day)
     try:
-        solution_module = importlib.import_module(module_name)
+        return importlib.import_module(module_name)
     except ImportError as e:
-        logger.error(f"Could not import module {module_name}: {e}")
-        sys.exit(1)
+        raise AocError(f"Could not import {module_name}: {e}") from e
 
-    if not hasattr(solution_module, "solve"):
-        logger.error(f"No solve() function found in {module_name}")
-        sys.exit(1)
 
+def timed[**P, R](function: Callable[P, R], durations: list[float]) -> Callable[P, R]:
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+        start = time.perf_counter()
+        try:
+            return function(*args, **kwargs)
+        finally:
+            durations.append(time.perf_counter() - start)
+
+    return wrapper
+
+
+@contextmanager
+def timed_functions(module: ModuleType) -> Generator[dict[str, list[float]]]:
+    durations: dict[str, list[float]] = {}
+    originals: dict[str, Callable[..., object]] = {}
+    for name in TIMED_FUNCTIONS:
+        original = getattr(module, name, None)
+        if callable(original):
+            originals[name] = original
+            durations[name] = []
+            setattr(module, name, timed(original, durations[name]))
     try:
-        with open(input_file, "r") as f:
-            input_data = f.read().strip()
-        if len(input_data) == 0:
-            logger.error(f"Input file {input_file} is empty.")
-            return
-
-        part1, part2 = solution_module.solve(input_data)
-
-    except Exception as e:
-        logger.error(f"Error while running solve() in {module_name}: {e}")
-        traceback.print_exc()
-
-        return
-
-    logger.info(f"Part 1: {part1}")
-    logger.info(f"Part 2: {part2}")
-    logger.info("-" * 80)
+        yield durations
+    finally:
+        for name, original in originals.items():
+            setattr(module, name, original)
 
 
-def main() -> None:
-    load_dotenv()
-    now = datetime.now(ZoneInfo("America/New_York"))
+def compute_answers(year: int, day: int) -> Answers:
+    module = load_solution_module(year, day)
+    solve = getattr(module, "solve", None)
+    if not callable(solve):
+        raise AocError(f"No solve() function found in {module.__name__}")
+    input_data = load_input(year, day)
 
-    parser = argparse.ArgumentParser(
-        description="Run Advent of Code solution for a specific year and day."
-    )
-    parser.add_argument(
-        "-y", "--year", type=int, default=now.year, help="Year of the Advent of Code"
-    )
-    parser.add_argument(
-        "-d", "--day", type=int, default=now.day, help="Day of the Advent of Code"
+    with timed_functions(module) as durations:
+        start = time.perf_counter()
+        part1, part2 = solve(input_data)
+        total = time.perf_counter() - start
+
+    return Answers(
+        part1=part1,
+        part2=part2,
+        parse_seconds=sum(durations["parse_input"])
+        if durations.get("parse_input")
+        else None,
+        part1_seconds=sum(durations["part1"]) if durations.get("part1") else None,
+        part2_seconds=sum(durations["part2"]) if durations.get("part2") else None,
+        total_seconds=total,
     )
 
-    parser.add_argument(
-        "-t",
-        "--test",
-        default=False,
-        action="store_true",
+
+def format_duration(seconds: float) -> str:
+    if seconds < 0.001:
+        return f"{seconds * 1_000_000:.0f}µs"
+    if seconds < 1:
+        return f"{seconds * 1000:.1f}ms"
+    if seconds < 60:
+        return f"{seconds:.2f}s"
+    minutes, remainder = divmod(seconds, 60)
+    return f"{int(minutes)}m {remainder:.1f}s"
+
+
+def format_table(rows: list[tuple[str, str, str]]) -> str:
+    header = ("", "Answer", "Time")
+    all_rows = [header, *rows]
+    widths = [max(len(row[i]) for row in all_rows) for i in range(3)]
+
+    def line(left: str, middle: str, right: str) -> str:
+        return left + middle.join("─" * (width + 2) for width in widths) + right
+
+    def render(row: tuple[str, str, str]) -> str:
+        label, answer, duration = row
+        return f"│ {label:<{widths[0]}} │ {answer:>{widths[1]}} │ {duration:>{widths[2]}} │"
+
+    *body, total = rows
+    return "\n".join(
+        [
+            line("┌", "┬", "┐"),
+            render(header),
+            line("├", "┼", "┤"),
+            *(render(row) for row in body),
+            line("├", "┼", "┤"),
+            render(total),
+            line("└", "┴", "┘"),
+        ]
     )
-    args = parser.parse_args()
-
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-
-    runner_function = run_tests if args.test else run_solution
-    runner_function(year=args.year, day=args.day)
 
 
-if __name__ == "__main__":
-    main()
+def run_solution(year: int, day: int, part: int | None) -> None:
+    answers = compute_answers(year, day)
+
+    def duration(seconds: float | None) -> str:
+        return format_duration(seconds) if seconds is not None else "—"
+
+    rows = [("Parse", "", duration(answers.parse_seconds))]
+    if part in (None, 1):
+        rows.append(("Part 1", str(answers.part1), duration(answers.part1_seconds)))
+    if part in (None, 2):
+        rows.append(("Part 2", str(answers.part2), duration(answers.part2_seconds)))
+    rows.append(("Total", "", format_duration(answers.total_seconds)))
+
+    logger.info(f"Year {year} day {day}")
+    logger.info(format_table(rows))

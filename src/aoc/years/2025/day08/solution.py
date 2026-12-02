@@ -80,7 +80,8 @@ def add_connection(circuits: list[set[Vec3]], p1: Vec3, p2: Vec3) -> list[set[Ve
             del circuits[p2_idx]
     # Add point to existing circuit
     elif p1_idx is not None or p2_idx is not None:
-        index: int = p1_idx if p1_idx is not None else p2_idx  # pyright: ignore[reportAssignmentType]
+        index = p1_idx if p1_idx is not None else p2_idx
+        assert index is not None
         circuit = circuits[index]
         circuit.add(p1)
         circuit.add(p2)

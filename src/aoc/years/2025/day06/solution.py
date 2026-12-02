@@ -1,8 +1,8 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import reduce
 from itertools import groupby, zip_longest
-from operator import mul, add
-from typing import Callable
+from operator import add, mul
 
 
 @dataclass
@@ -11,7 +11,7 @@ class Problem:
     op: Callable[[int, int], int]
 
 
-operator_map = {"+": add, "*": mul}
+operator_map: dict[str, Callable[[int, int], int]] = {"+": add, "*": mul}
 
 
 def compute_problems(problems: list[Problem]) -> int:

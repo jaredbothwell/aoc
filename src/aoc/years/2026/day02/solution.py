@@ -6,8 +6,8 @@ def part1(colors: str) -> int:
     distance = 0
     curr = "r"
     for c in colors:
-        i = pattern.index(curr)+1
-        distance += pattern[i:i+6].index(c) + 1
+        i = pattern.index(curr) + 1
+        distance += pattern[i : i + 6].index(c) + 1
         curr = c
     return distance
 
@@ -21,7 +21,7 @@ def part2(colors: str) -> int:
 
 
 def parse_input(input_data: str) -> str:
-    return input_data.strip();
+    return input_data.strip()
 
 
 def solve(input_data: str) -> tuple[int, int]:

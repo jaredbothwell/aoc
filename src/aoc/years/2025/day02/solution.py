@@ -1,4 +1,4 @@
-from typing import Callable
+from collections.abc import Callable
 
 
 def part1_validation(num: int) -> bool:
