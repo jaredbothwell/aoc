@@ -1,3 +1,6 @@
+from collections import Counter
+
+
 def part1(colors: str) -> int:
     pattern = "roygbv" * 2
     distance = 0
@@ -10,13 +13,15 @@ def part1(colors: str) -> int:
 
 
 def part2(colors: str) -> int:
-    order = "rvbgyo"
-    sorted_colors = sorted(colors, key=lambda x: (order.index(x), x))
-    return part1(''.join(sorted_colors))
+    counts = Counter(colors)
+    sorted_colors = ""
+    for c in "rvbgyo":
+        sorted_colors += c * counts[c]
+    return part1(sorted_colors)
 
 
 def parse_input(input_data: str) -> str:
-    return list(input_data.strip());
+    return input_data.strip();
 
 
 def solve(input_data: str) -> tuple[int, int]:
