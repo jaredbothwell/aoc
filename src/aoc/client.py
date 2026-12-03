@@ -53,8 +53,12 @@ def fetch_input(year: int, day: int) -> str:
     return text
 
 
+def puzzle_url(year: int, day: int) -> str:
+    return f"{BASE_URL}/{year}/day/{day}"
+
+
 def fetch_puzzle_html(year: int, day: int) -> str:
-    return _request("GET", f"{BASE_URL}/{year}/day/{day}")
+    return _request("GET", puzzle_url(year, day))
 
 
 def classify_submission(page: str) -> SubmissionResult:

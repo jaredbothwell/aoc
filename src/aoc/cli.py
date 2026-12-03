@@ -1,13 +1,14 @@
 import argparse
 import logging
 import sys
+import webbrowser
 from collections.abc import Sequence
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from dotenv import load_dotenv
 
-from aoc.client import submit_answer
+from aoc.client import puzzle_url, submit_answer
 from aoc.errors import AocError
 from aoc.paths import (
     FIRST_YEAR,
@@ -49,6 +50,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     commands.add_parser("test", parents=[puzzle], help="run a day's tests")
     commands.add_parser("new", parents=[puzzle], help="scaffold a new day")
+    commands.add_parser("open", parents=[puzzle], help="open the puzzle in a browser")
 
     submit = commands.add_parser("submit", parents=[puzzle], help="submit an answer")
     submit.add_argument("-p", "--part", type=int, choices=(1, 2), required=True)
@@ -63,6 +65,13 @@ def run_tests(year: int, day: int) -> int:
     if not get_examples_file_path(year, day).exists():
         raise AocError(f"No examples.toml for {year} day {day}")
     return pytest.main([str(SOLUTION_TESTS_PATH), "-k", f"{year}-day{day:02d}"])
+
+
+def open_puzzle(year: int, day: int) -> None:
+    url = puzzle_url(year, day)
+    if not webbrowser.open(url):
+        raise AocError(f"Could not open a browser; visit {url}")
+    logger.info(f"Opened {url}")
 
 
 def submit(year: int, day: int, part: int, answer: str | None, assume_yes: bool) -> int:
@@ -98,6 +107,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return run_tests(year, day)
             case "new":
                 scaffold_day(year, day)
+                return 0
+            case "open":
+                open_puzzle(year, day)
                 return 0
             case "submit":
                 return submit(year, day, args.part, args.answer, args.yes)
