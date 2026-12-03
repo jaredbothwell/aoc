@@ -19,6 +19,7 @@ otherwise they default to the latest day in the repo.
 uv run aoc new -d 3             # create the day, fetch input and the first example
 uv run aoc open -d 3            # open the puzzle page in your browser
 uv run aoc test -d 3            # run that day's examples
+uv run aoc test -d 3 -e 2       # run only the 2nd example
 uv run aoc run -d 3             # run against your real input, with timing
 uv run aoc run -d 3 -p 2        # show only part 2
 uv run aoc submit -d 3 -p 1     # submit your computed answer (asks first)

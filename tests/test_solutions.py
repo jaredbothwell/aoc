@@ -38,7 +38,7 @@ def case_ids(cases: list[Case]) -> list[str]:
     for case in cases:
         index = counts.get(case.id, 0)
         counts[case.id] = index + 1
-        ids.append(f"{case.id}-{index}")
+        ids.append(f"{case.id}-{index + 1}")
     return ids
 
 

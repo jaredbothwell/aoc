@@ -10,6 +10,7 @@ from dotenv import load_dotenv
 
 from aoc.client import puzzle_url, submit_answer
 from aoc.errors import AocError
+from aoc.examples import load_examples
 from aoc.paths import (
     FIRST_YEAR,
     LAST_DAY,
@@ -37,6 +38,13 @@ def day_arg(value: str) -> int:
     return day
 
 
+def example_arg(value: str) -> int:
+    example = int(value)
+    if example < 1:
+        raise argparse.ArgumentTypeError("example must be 1 or greater")
+    return example
+
+
 def build_parser() -> argparse.ArgumentParser:
     puzzle = argparse.ArgumentParser(add_help=False)
     puzzle.add_argument("-y", "--year", type=year_arg, help="defaults to this year")
@@ -48,7 +56,10 @@ def build_parser() -> argparse.ArgumentParser:
     run = commands.add_parser("run", parents=[puzzle], help="run a solution")
     run.add_argument("-p", "--part", type=int, choices=(1, 2))
 
-    commands.add_parser("test", parents=[puzzle], help="run a day's tests")
+    test = commands.add_parser("test", parents=[puzzle], help="run a day's examples")
+    test.add_argument(
+        "-e", "--example", type=example_arg, help="run only this example (1-based)"
+    )
     commands.add_parser("new", parents=[puzzle], help="scaffold a new day")
     commands.add_parser("open", parents=[puzzle], help="open the puzzle in a browser")
 
@@ -59,12 +70,25 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def run_tests(year: int, day: int) -> int:
+def run_tests(year: int, day: int, example: int | None) -> int:
     import pytest
 
-    if not get_examples_file_path(year, day).exists():
-        raise AocError(f"No examples.toml for {year} day {day}")
-    return pytest.main([str(SOLUTION_TESTS_PATH), "-q", "-k", f"{year}-day{day:02d}"])
+    examples_file = get_examples_file_path(year, day)
+    if not examples_file.exists():
+        raise AocError(f"No examples found at {examples_file}")
+
+    day_id = f"{year}-day{day:02d}"
+    if example is None:
+        selection = ["-k", day_id]
+    else:
+        count = len(load_examples(examples_file))
+        if example > count:
+            raise AocError(
+                f"{examples_file.name} has {count} example(s), not {example}"
+            )
+        selection = [f"{SOLUTION_TESTS_PATH}::test_example[{day_id}-{example}]"]
+        return pytest.main(["-q", *selection])
+    return pytest.main([str(SOLUTION_TESTS_PATH), "-q", *selection])
 
 
 def open_puzzle(year: int, day: int) -> None:
@@ -104,7 +128,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 run_solution(year, day, args.part)
                 return 0
             case "test":
-                return run_tests(year, day)
+                return run_tests(year, day, args.example)
             case "new":
                 scaffold_day(year, day)
                 return 0
