@@ -80,10 +80,8 @@ def _toml_multiline(text: str) -> str:
 
 def render_example(example: Example) -> str:
     lines = ["[[example]]", f"input = {_toml_multiline(example.input)}"]
-    if example.part1 is not None:
-        lines.append(f"part1 = {example.part1}")
-    if example.part2 is not None:
-        lines.append(f"part2 = {example.part2}")
+    for key, value in (("part1", example.part1), ("part2", example.part2)):
+        lines.append(f"{key} = {value}" if value is not None else f"# {key} =")
     if example.args:
         pairs = ", ".join(f"{name} = {value}" for name, value in example.args.items())
         lines.append(f"args = {{ {pairs} }}")

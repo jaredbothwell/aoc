@@ -1,4 +1,4 @@
-import importlib
+import importlib.util
 import logging
 import time
 from collections.abc import Callable, Generator
@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from types import ModuleType
 
 from aoc.errors import AocError
-from aoc.paths import get_input_file_path, get_solution_module_name
+from aoc.paths import format_day, get_input_file_path, get_solution_file_path
 
 logger = logging.getLogger(__name__)
 
@@ -35,11 +35,19 @@ def load_input(year: int, day: int) -> str:
 
 
 def load_solution_module(year: int, day: int) -> ModuleType:
-    module_name = get_solution_module_name(year, day)
+    path = get_solution_file_path(year, day)
+    if not path.exists():
+        raise AocError(f"No solution found at {path}")
+    module_name = f"solutions.y{year}.{format_day(day)}"
+    spec = importlib.util.spec_from_file_location(module_name, path)
+    if spec is None or spec.loader is None:
+        raise AocError(f"Could not load {path}")
+    module = importlib.util.module_from_spec(spec)
     try:
-        return importlib.import_module(module_name)
+        spec.loader.exec_module(module)
     except ImportError as e:
-        raise AocError(f"Could not import {module_name}: {e}") from e
+        raise AocError(f"Could not import {path}: {e}") from e
+    return module
 
 
 def timed[**P, R](function: Callable[P, R], durations: list[float]) -> Callable[P, R]:

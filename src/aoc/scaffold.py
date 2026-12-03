@@ -4,10 +4,10 @@ from aoc.client import fetch_input, fetch_puzzle_html
 from aoc.errors import AocError
 from aoc.examples import Example, extract_first_example, render_examples_file
 from aoc.paths import (
-    get_day_path,
     get_examples_file_path,
     get_input_file_path,
     get_solution_file_path,
+    get_year_solutions_dir,
     solution_template_file_path,
 )
 
@@ -54,7 +54,7 @@ def create_solution_file(year: int, day: int) -> None:
 
 
 def scaffold_day(year: int, day: int) -> None:
-    get_day_path(year, day).mkdir(parents=True, exist_ok=True)
+    get_year_solutions_dir(year).mkdir(parents=True, exist_ok=True)
     create_input_file(year, day)
     create_examples_file(year, day)
     create_solution_file(year, day)

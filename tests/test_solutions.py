@@ -1,12 +1,11 @@
-import importlib
-import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
 import pytest
 
 from aoc.examples import Example, load_examples
-from aoc.paths import YEARS_DIR, get_solution_module_name
+from aoc.paths import SOLUTIONS_DIR, parse_day_file, parse_year_dir
+from aoc.runner import load_solution_module
 
 
 @dataclass(frozen=True)
@@ -22,9 +21,11 @@ class Case:
 
 def discover_cases() -> list[Case]:
     cases: list[Case] = []
-    for examples_file in sorted(YEARS_DIR.glob("*/day*/examples.toml")):
-        year = int(examples_file.parent.parent.name)
-        day = int(re.sub(r"\D", "", examples_file.parent.name))
+    for examples_file in sorted(SOLUTIONS_DIR.glob("y*/day*.toml")):
+        year = parse_year_dir(examples_file.parent)
+        day = parse_day_file(examples_file)
+        if year is None or day is None:
+            continue
         cases.extend(
             Case(year, day, example) for example in load_examples(examples_file)
         )
@@ -45,7 +46,7 @@ CASES = discover_cases()
 
 
 def load_solve(case: Case) -> Callable[..., tuple[int, int]]:
-    return importlib.import_module(get_solution_module_name(case.year, case.day)).solve
+    return load_solution_module(case.year, case.day).solve
 
 
 @pytest.mark.parametrize("case", CASES, ids=case_ids(CASES))

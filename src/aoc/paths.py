@@ -1,66 +1,68 @@
+import re
 from datetime import datetime
 from pathlib import Path
 
 PACKAGE_DIR = Path(__file__).parent
-YEARS_DIR = PACKAGE_DIR / "years"
 REPO_ROOT = PACKAGE_DIR.parents[1]
+SOLUTIONS_DIR = REPO_ROOT / "solutions"
 INPUTS_DIR = REPO_ROOT / "inputs"
 SOLUTION_TESTS_PATH = REPO_ROOT / "tests" / "test_solutions.py"
-
-solution_file_name = "solution.py"
-examples_file_name = "examples.toml"
 template_dir = PACKAGE_DIR / "templates"
-
-solution_template_file_path = template_dir / solution_file_name
+solution_template_file_path = template_dir / "solution.py"
 
 FIRST_YEAR = 2015
 LAST_DAY = 25
+
+YEAR_DIR_PATTERN = re.compile(r"y(\d{4})")
+DAY_FILE_PATTERN = re.compile(r"day(\d{2})")
 
 
 def format_day(day: int) -> str:
     return f"day{day:02d}"
 
 
-def format_year(year: int) -> str:
-    return str(year)
-
-
-def get_day_path(year: int, day: int) -> Path:
-    return YEARS_DIR / format_year(year) / format_day(day)
+def get_year_solutions_dir(year: int) -> Path:
+    return SOLUTIONS_DIR / f"y{year}"
 
 
 def get_input_file_path(year: int, day: int) -> Path:
-    return INPUTS_DIR / format_year(year) / f"{format_day(day)}.txt"
-
-
-def get_examples_file_path(year: int, day: int) -> Path:
-    return get_day_path(year, day) / examples_file_name
+    return INPUTS_DIR / str(year) / f"{format_day(day)}.txt"
 
 
 def get_solution_file_path(year: int, day: int) -> Path:
-    return get_day_path(year, day) / solution_file_name
+    return get_year_solutions_dir(year) / f"{format_day(day)}.py"
 
 
-def get_solution_module_name(year: int, day: int) -> str:
-    return f"aoc.years.{format_year(year)}.{format_day(day)}.solution"
+def get_examples_file_path(year: int, day: int) -> Path:
+    return get_year_solutions_dir(year) / f"{format_day(day)}.toml"
 
 
-def _existing_days(year_dir: Path) -> list[int]:
-    return sorted(
-        int(day_dir.name.removeprefix("day"))
-        for day_dir in year_dir.glob("day[0-9][0-9]")
-        if day_dir.is_dir()
-    )
+def parse_year_dir(path: Path) -> int | None:
+    match = YEAR_DIR_PATTERN.fullmatch(path.name)
+    return int(match.group(1)) if match else None
+
+
+def parse_day_file(path: Path) -> int | None:
+    match = DAY_FILE_PATTERN.fullmatch(path.stem)
+    return int(match.group(1)) if match else None
 
 
 def latest_day_in_year(year: int) -> int | None:
-    days = _existing_days(YEARS_DIR / format_year(year))
-    return days[-1] if days else None
+    days = [
+        day
+        for path in get_year_solutions_dir(year).glob("day*.py")
+        if (day := parse_day_file(path)) is not None
+    ]
+    return max(days, default=None)
 
 
 def latest_puzzle() -> tuple[int, int] | None:
     years = sorted(
-        (int(year_dir.name) for year_dir in YEARS_DIR.glob("[0-9][0-9][0-9][0-9]")),
+        (
+            year
+            for path in SOLUTIONS_DIR.glob("y*")
+            if (year := parse_year_dir(path)) is not None
+        ),
         reverse=True,
     )
     for year in years:

@@ -24,9 +24,9 @@ uv run aoc submit -d 3 -p 1     # submit your computed answer (asks first)
 uv run aoc submit -p 1 1234     # submit a specific answer
 ```
 
-Each day lives in `src/aoc/years/<year>/dayNN/` with a `solution.py` (exposing
-`solve`) and an `examples.toml`. Your real puzzle input is stored in
-`inputs/<year>/dayNN.txt` (gitignored).
+Each day is a pair of files in `solutions/y<year>/`: `dayNN.py` (exposing `solve`)
+and `dayNN.toml` (examples). Your real puzzle input is stored in
+`inputs/<year>/dayNN.txt` (gitignored). The `src/aoc` package holds only the tooling.
 
 ```toml
 [[example]]
@@ -40,7 +40,7 @@ args = { num_connections = 10 }
 
 `part1`, `part2` and `args` are optional. A missing answer is not asserted, and an
 example with neither answer is skipped. `args` are passed to `solve` as keyword
-arguments. `tests/test_solutions.py` discovers every `examples.toml` and runs it.
+arguments. `tests/test_solutions.py` discovers every `dayNN.toml` and runs it.
 
 ## Checks
 

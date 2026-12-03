@@ -9,9 +9,10 @@ from aoc import paths
 @pytest.fixture
 def years_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     for year, days in {2025: (1, 9), 2026: (1, 2)}.items():
+        (tmp_path / f"y{year}").mkdir()
         for day in days:
-            (tmp_path / str(year) / f"day{day:02d}").mkdir(parents=True)
-    monkeypatch.setattr(paths, "YEARS_DIR", tmp_path)
+            (tmp_path / f"y{year}" / f"day{day:02d}.py").touch()
+    monkeypatch.setattr(paths, "SOLUTIONS_DIR", tmp_path)
     return tmp_path
 
 
@@ -34,5 +35,5 @@ def test_year_only_uses_latest_day_in_that_year(years_dir: Path):
 def test_falls_back_to_day_one_when_nothing_exists(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    monkeypatch.setattr(paths, "YEARS_DIR", tmp_path)
+    monkeypatch.setattr(paths, "SOLUTIONS_DIR", tmp_path)
     assert paths.resolve_puzzle(None, None, datetime(2027, 3, 1)) == (2027, 1)
