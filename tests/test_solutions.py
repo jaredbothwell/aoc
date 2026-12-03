@@ -57,7 +57,13 @@ def test_example(case: Case):
 
     part1, part2 = load_solve(case)(example.input, **example.args)
 
-    if example.part1 is not None:
-        assert part1 == example.part1
-    if example.part2 is not None:
-        assert part2 == example.part2
+    mismatches = [
+        f"part {number}: expected {expected}, got {actual}"
+        for number, expected, actual in (
+            (1, example.part1, part1),
+            (2, example.part2, part2),
+        )
+        if expected is not None and expected != actual
+    ]
+    if mismatches:
+        pytest.fail("; ".join(mismatches), pytrace=False)

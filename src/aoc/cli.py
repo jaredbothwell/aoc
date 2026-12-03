@@ -64,7 +64,7 @@ def run_tests(year: int, day: int) -> int:
 
     if not get_examples_file_path(year, day).exists():
         raise AocError(f"No examples.toml for {year} day {day}")
-    return pytest.main([str(SOLUTION_TESTS_PATH), "-k", f"{year}-day{day:02d}"])
+    return pytest.main([str(SOLUTION_TESTS_PATH), "-q", "-k", f"{year}-day{day:02d}"])
 
 
 def open_puzzle(year: int, day: int) -> None:
