@@ -12,8 +12,9 @@ cp .env.example .env   # then set AOC_SESSION_TOKEN to your adventofcode.com ses
 
 ## Usage
 
-`-y/--year` and `-d/--day` are optional. During December they default to today;
-otherwise they default to the latest day in the repo.
+`-y/--year` and `-d/--day` are optional. They default to what you saved with
+`aoc use`. Without that, they default to today during December and to the latest
+day in the repo otherwise.
 
 ```sh
 uv run aoc new -d 3             # create the day, fetch input and the first example
@@ -24,6 +25,19 @@ uv run aoc run -d 3             # run against your real input, with timing
 uv run aoc run -d 3 -p 2        # show only part 2
 uv run aoc submit -d 3 -p 1     # submit your computed answer (asks first)
 uv run aoc submit -p 1 1234     # submit a specific answer
+```
+
+To work on another year or an earlier day, save it instead of repeating flags.
+A saved year without a day follows the latest day in that year (today's puzzle
+for the current year during December).
+
+```sh
+uv run aoc use -y 2015          # remember the year
+uv run aoc use -d 4             # also pin a day
+uv run aoc use --new            # unpin the day and create the next one
+uv run aoc use -d 6 --new       # pin day 6 and create it
+uv run aoc use                  # show the selection
+uv run aoc use --clear          # forget it
 ```
 
 Each day is a pair of files in `solutions/y<year>/`: `dayNN.py` (exposing `solve`)

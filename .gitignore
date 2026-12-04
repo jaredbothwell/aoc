@@ -1,4 +1,5 @@
 inputs/
+.aoc-puzzle
 .venv/
 __pycache__/
 *.pyc

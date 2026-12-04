@@ -6,6 +6,7 @@ PACKAGE_DIR = Path(__file__).parent
 REPO_ROOT = PACKAGE_DIR.parents[1]
 SOLUTIONS_DIR = REPO_ROOT / "solutions"
 INPUTS_DIR = REPO_ROOT / "inputs"
+SELECTION_PATH = REPO_ROOT / ".aoc-puzzle"
 SOLUTION_TESTS_PATH = REPO_ROOT / "tests" / "test_solutions.py"
 template_dir = PACKAGE_DIR / "templates"
 solution_template_file_path = template_dir / "solution.py"

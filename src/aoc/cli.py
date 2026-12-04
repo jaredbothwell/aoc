@@ -16,10 +16,12 @@ from aoc.paths import (
     LAST_DAY,
     SOLUTION_TESTS_PATH,
     get_examples_file_path,
+    latest_day_in_year,
     resolve_puzzle,
 )
 from aoc.runner import compute_answers, run_solution
 from aoc.scaffold import scaffold_day
+from aoc.selection import Selection, clear_selection, load_selection, save_selection
 
 logger = logging.getLogger(__name__)
 
@@ -47,8 +49,12 @@ def example_arg(value: str) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     puzzle = argparse.ArgumentParser(add_help=False)
-    puzzle.add_argument("-y", "--year", type=year_arg, help="defaults to this year")
-    puzzle.add_argument("-d", "--day", type=day_arg, help="defaults to today")
+    puzzle.add_argument(
+        "-y", "--year", type=year_arg, help="defaults to `aoc use`, then this year"
+    )
+    puzzle.add_argument(
+        "-d", "--day", type=day_arg, help="defaults to `aoc use`, then today"
+    )
 
     parser = argparse.ArgumentParser(prog="aoc", description="Advent of Code helper")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -62,6 +68,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     commands.add_parser("new", parents=[puzzle], help="scaffold a new day")
     commands.add_parser("open", parents=[puzzle], help="open the puzzle in a browser")
+
+    use = commands.add_parser(
+        "use", parents=[puzzle], help="remember a year and/or day"
+    )
+    action = use.add_mutually_exclusive_group()
+    action.add_argument("--clear", action="store_true", help="forget the selection")
+    action.add_argument(
+        "--new",
+        action="store_true",
+        help="also scaffold the day; without -d, the next day",
+    )
 
     submit = commands.add_parser("submit", parents=[puzzle], help="submit an answer")
     submit.add_argument("-p", "--part", type=int, choices=(1, 2), required=True)
@@ -98,6 +115,47 @@ def open_puzzle(year: int, day: int) -> None:
     logger.info(f"Opened {url}")
 
 
+def next_day(year: int) -> int:
+    latest = latest_day_in_year(year) or 0
+    if latest >= LAST_DAY:
+        raise AocError(f"{year} already has day {LAST_DAY}")
+    return latest + 1
+
+
+def use_puzzle(
+    year: int | None, day: int | None, clear: bool, new: bool, now: datetime
+) -> None:
+    if clear:
+        if year is not None or day is not None:
+            raise AocError("--clear cannot be combined with -y or -d")
+        clear_selection()
+        logger.info("Selection cleared.")
+        return
+
+    saved = load_selection()
+    selection = Selection(
+        year if year is not None else saved.year,
+        day if day is not None else saved.day,
+    )
+    if new:
+        if day is None:
+            selection = Selection(selection.year, None)
+        target_year, _ = resolve_puzzle(selection.year, day, now)
+        target_day = day if day is not None else next_day(target_year)
+        save_selection(selection)
+        scaffold_day(target_year, target_day)
+    elif year is not None or day is not None:
+        save_selection(selection)
+
+    if selection == Selection():
+        logger.info("Nothing selected.")
+        return
+    target_year, target_day = resolve_puzzle(selection.year, selection.day, now)
+    logger.info(
+        f"Using {selection.describe()} (now year {target_year} day {target_day})"
+    )
+
+
 def submit(year: int, day: int, part: int, answer: str | None, assume_yes: bool) -> int:
     if answer is None:
         answers = compute_answers(year, day)
@@ -121,11 +179,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     load_dotenv()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     args = build_parser().parse_args(argv)
-    year, day = resolve_puzzle(
-        args.year, args.day, datetime.now(ZoneInfo("America/New_York"))
-    )
+    now = datetime.now(ZoneInfo("America/New_York"))
 
     try:
+        if args.command == "use":
+            use_puzzle(args.year, args.day, args.clear, args.new, now)
+            return 0
+        saved = Selection() if args.year and args.day else load_selection()
+        year, day = resolve_puzzle(args.year or saved.year, args.day or saved.day, now)
         match args.command:
             case "run":
                 run_solution(year, day, args.part)
