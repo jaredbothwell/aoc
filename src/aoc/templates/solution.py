@@ -1,12 +1,15 @@
-def part1(parsed_data: str) -> int:
+type Parsed = str
+
+
+def part1(parsed_data: Parsed) -> int:
     raise NotImplementedError
 
 
-def part2(parsed_data: str) -> int:
+def part2(parsed_data: Parsed) -> int:
     raise NotImplementedError
 
 
-def parse_input(input_data: str) -> str:
+def parse_input(input_data: str) -> Parsed:
     return input_data.strip()
 
 
