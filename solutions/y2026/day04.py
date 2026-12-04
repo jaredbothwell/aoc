@@ -1,17 +1,20 @@
-import math
-from itertools import product
+def find_pattern(barcode: str) -> int:
 
-colors = "roygbv"
+    known = [(i, c) for i, c in enumerate(barcode) if c != "?"]
+    if len(known) <= 1:
+        return 1
 
-
-def find_pattern(line: str) -> int:
-    for size in range(1, len(line) + 1):
-        choices = [colors if c == "?" else c for c in line[:size]]
-        patterns = ["".join(combo) for combo in product(*choices)]
-        for p in patterns:
-            test = p * math.ceil(len(line) / len(p))
-            if all(x == "?" or x == test[j] for j, x in enumerate(line)):
-                return len(p)
+    for size in range(1, len(barcode) + 1):
+        pattern = {}
+        valid = True
+        for i, c in known:
+            j = i % size
+            if j in pattern and pattern[j] != c:
+                valid = False
+                break
+            pattern[j] = c
+        if valid:
+            return size
     return -1
 
 
@@ -23,20 +26,7 @@ def part1(lines: list[str]) -> int:
 
 
 def part2(barcode: str) -> int:
-    for size in range(1, len(barcode) + 1):
-        pattern = ["?"] * size
-        valid = True
-        for i, c in enumerate(barcode):
-            if pattern[i % size] != "?" and c != "?" and c != pattern[i % size]:
-                valid = False
-                break
-            else:
-                pattern[i % size] = c
-
-        if valid:
-            return size
-
-    return -1
+    return find_pattern(barcode)
 
 
 def parse_input_1(input_data: str) -> list[str]:
