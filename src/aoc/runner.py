@@ -16,8 +16,8 @@ TIMED_FUNCTIONS = ("parse_input", "part1", "part2")
 
 @dataclass(frozen=True)
 class Answers:
-    part1: int
-    part2: int
+    part1: int | None
+    part2: int | None
     parse_seconds: float | None
     part1_seconds: float | None
     part2_seconds: float | None
@@ -34,6 +34,18 @@ def load_input(year: int, day: int) -> str:
     return input_data
 
 
+def tolerate_unimplemented[**P, R](
+    function: Callable[P, R],
+) -> Callable[P, R | None]:
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R | None:
+        try:
+            return function(*args, **kwargs)
+        except NotImplementedError:
+            return None
+
+    return wrapper
+
+
 def load_solution_module(year: int, day: int) -> ModuleType:
     path = get_solution_file_path(year, day)
     if not path.exists():
@@ -47,6 +59,10 @@ def load_solution_module(year: int, day: int) -> ModuleType:
         spec.loader.exec_module(module)
     except ImportError as e:
         raise AocError(f"Could not import {path}: {e}") from e
+    for name in ("part1", "part2"):
+        function = getattr(module, name, None)
+        if callable(function):
+            setattr(module, name, tolerate_unimplemented(function))
     return module
 
 
@@ -146,10 +162,16 @@ def run_solution(year: int, day: int, part: int | None) -> None:
         return format_duration(seconds) if seconds is not None else "—"
 
     rows = [("Parse", "", duration(answers.parse_seconds))]
-    if part in (None, 1):
-        rows.append(("Part 1", str(answers.part1), duration(answers.part1_seconds)))
-    if part in (None, 2):
-        rows.append(("Part 2", str(answers.part2), duration(answers.part2_seconds)))
+    for number, answer, seconds in (
+        (1, answers.part1, answers.part1_seconds),
+        (2, answers.part2, answers.part2_seconds),
+    ):
+        if part not in (None, number):
+            continue
+        if answer is None:
+            rows.append((f"Part {number}", "not implemented", "—"))
+        else:
+            rows.append((f"Part {number}", str(answer), duration(seconds)))
     rows.append(("Total", "", format_duration(answers.total_seconds)))
 
     logger.info(f"Year {year} day {day}")

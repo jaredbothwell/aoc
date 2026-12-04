@@ -45,25 +45,8 @@ def case_ids(cases: list[Case]) -> list[str]:
 CASES = discover_cases()
 
 
-def tolerate_unimplemented[**P, R](
-    function: Callable[P, R],
-) -> Callable[P, R | None]:
-    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R | None:
-        try:
-            return function(*args, **kwargs)
-        except NotImplementedError:
-            return None
-
-    return wrapper
-
-
 def load_solve(case: Case) -> Callable[..., tuple[int | None, int | None]]:
-    module = load_solution_module(case.year, case.day)
-    for name in ("part1", "part2"):
-        function = getattr(module, name, None)
-        if callable(function):
-            setattr(module, name, tolerate_unimplemented(function))
-    return module.solve
+    return load_solution_module(case.year, case.day).solve
 
 
 @pytest.mark.parametrize("case", CASES, ids=case_ids(CASES))

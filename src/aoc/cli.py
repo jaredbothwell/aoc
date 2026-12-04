@@ -101,7 +101,10 @@ def open_puzzle(year: int, day: int) -> None:
 def submit(year: int, day: int, part: int, answer: str | None, assume_yes: bool) -> int:
     if answer is None:
         answers = compute_answers(year, day)
-        answer = str((answers.part1, answers.part2)[part - 1])
+        computed = (answers.part1, answers.part2)[part - 1]
+        if computed is None:
+            raise AocError(f"Part {part} is not implemented yet")
+        answer = str(computed)
 
     if not assume_yes:
         reply = input(f"Submit {answer} for {year} day {day} part {part}? [y/N] ")
