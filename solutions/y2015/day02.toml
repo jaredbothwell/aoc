@@ -1,0 +1,5 @@
+[[example]]
+input = '''2x3x4
+'''
+part1 = 58
+part2 = 34
