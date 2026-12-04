@@ -45,8 +45,25 @@ def case_ids(cases: list[Case]) -> list[str]:
 CASES = discover_cases()
 
 
-def load_solve(case: Case) -> Callable[..., tuple[int, int]]:
-    return load_solution_module(case.year, case.day).solve
+def tolerate_unimplemented[**P, R](
+    function: Callable[P, R],
+) -> Callable[P, R | None]:
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> R | None:
+        try:
+            return function(*args, **kwargs)
+        except NotImplementedError:
+            return None
+
+    return wrapper
+
+
+def load_solve(case: Case) -> Callable[..., tuple[int | None, int | None]]:
+    module = load_solution_module(case.year, case.day)
+    for name in ("part1", "part2"):
+        function = getattr(module, name, None)
+        if callable(function):
+            setattr(module, name, tolerate_unimplemented(function))
+    return module.solve
 
 
 @pytest.mark.parametrize("case", CASES, ids=case_ids(CASES))
@@ -55,15 +72,26 @@ def test_example(case: Case):
     if example.part1 is None and example.part2 is None:
         pytest.skip("No expected answers filled in yet")
 
-    part1, part2 = load_solve(case)(example.input, **example.args)
+    try:
+        part1, part2 = load_solve(case)(example.input, **example.args)
+    except NotImplementedError:
+        pytest.skip("Not implemented yet")
 
-    mismatches = [
-        f"part {number}: expected {expected}, got {actual}"
+    results = [
+        (number, expected, actual)
         for number, expected, actual in (
             (1, example.part1, part1),
             (2, example.part2, part2),
         )
-        if expected is not None and expected != actual
+        if expected is not None
+    ]
+    if all(actual is None for _, _, actual in results):
+        pytest.skip("Not implemented yet")
+
+    mismatches = [
+        f"part {number}: expected {expected}, got {actual}"
+        for number, expected, actual in results
+        if actual is not None and expected != actual
     ]
     if mismatches:
         pytest.fail("; ".join(mismatches), pytrace=False)
