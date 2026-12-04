@@ -1,0 +1,5 @@
+[[example]]
+input = '''abcdef
+'''
+part1 = 609043
+# part2 =
