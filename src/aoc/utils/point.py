@@ -19,6 +19,9 @@ class Point:
     x: int
     y: int
 
+    def __str__(self) -> str:
+        return f"({self.x}, {self.y})"
+
     def move(self, direction: Direction, n: int = 1) -> Self:
         return type(self)(
             self.x + direction.dx * n,
