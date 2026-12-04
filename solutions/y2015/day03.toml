@@ -1,0 +1,5 @@
+[[example]]
+input = '''^v^v^v^v^v
+'''
+part1 = 2
+# part2 =
