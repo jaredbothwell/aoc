@@ -1,0 +1,17 @@
+[[example]]
+input = '''ugknbfddgicrmopn
+aaa
+jchzalrnumimnmhp
+haegwjzuvuyypxyu
+dvszwmarrgswjxmb
+'''
+part1 = 2
+# part2 =
+
+
+[[example]]
+input = """qjhvhtzxzqqjkmpb
+xxyxx
+uurcxstgmygtbstg
+ieodomkazucvgmuy"""
+part2 = 2
