@@ -1,10 +1,9 @@
 def find_pattern(barcode: str) -> int:
-
     known = [(i, c) for i, c in enumerate(barcode) if c != "?"]
     if len(known) <= 1:
         return 1
 
-    for size in range(1, len(barcode) + 1):
+    for size in range(1, len(barcode)):
         pattern = {}
         valid = True
         for i, c in known:
@@ -15,7 +14,8 @@ def find_pattern(barcode: str) -> int:
             pattern[j] = c
         if valid:
             return size
-    return -1
+
+    return len(barcode)
 
 
 def part1(lines: list[str]) -> int:
